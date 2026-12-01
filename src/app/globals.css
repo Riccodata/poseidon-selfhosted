@@ -117,6 +117,35 @@ body {
   display: none;
 }
 
+/* Merch band: the strip holds the list twice, so moving it left by half loops without a seam. */
+@keyframes merch-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+.merch-track {
+  animation: merch-marquee 40s linear infinite;
+}
+.merch-marquee[data-paused] .merch-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  /* no movement: a plain row you can swipe, first copy only, and no Pause button to press */
+  .merch-marquee {
+    overflow-x: auto;
+    padding-inline: 1rem;
+  }
+  .merch-track {
+    animation: none !important;
+  }
+  .merch-item[aria-hidden] {
+    display: none;
+  }
+  .merch-toggle {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

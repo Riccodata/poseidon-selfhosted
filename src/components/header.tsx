@@ -12,7 +12,7 @@ export type NavCategory = { name: string; handle: string; children: { name: stri
 
 const QUICK = ["corals", "marine-fish", "freshwater", "plants"];
 
-export function Header({ categories }: { categories: NavCategory[] }) {
+export function Header({ categories, merch = false }: { categories: NavCategory[]; merch?: boolean }) {
   const pathname = usePathname();
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -107,6 +107,11 @@ export function Header({ categories }: { categories: NavCategory[] }) {
               {c.name}
             </Link>
           ))}
+          {merch && (
+            <Link href="/category/merch" className="rounded-full px-3 py-2 text-[15px] font-medium hover:opacity-70">
+              Merch
+            </Link>
+          )}
           <Link href="/journal" className="rounded-full px-3 py-2 text-[15px] font-medium hover:opacity-70">
             Journal
           </Link>
@@ -278,6 +283,9 @@ export function Header({ categories }: { categories: NavCategory[] }) {
               ))}
             </ul>
             <ul className="space-y-3 px-4 py-6 text-[15px]">
+              {merch && (
+                <li><Link href="/category/merch" className="font-medium text-coral">Merch</Link></li>
+              )}
               <li><Link href="/journal">Journal</Link></li>
               <li><Link href="/faq">FAQ</Link></li>
               <li><Link href="/about">About us</Link></li>

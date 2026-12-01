@@ -5,6 +5,7 @@ import { ProductDrift } from "@/components/product-drift";
 import { ProductRail, type RailTab } from "@/components/product-rail";
 import { CareStack } from "@/components/care-stack";
 import { JournalTeaser } from "@/components/journal-teaser";
+import { MerchBand } from "@/components/merch-band";
 import { countProducts, getCategoryTree, listProducts, type ProductSummary } from "@/lib/medusa";
 import { BIG_CATEGORIES } from "@/lib/site";
 import faq from "@/content/faq.json";
@@ -31,7 +32,7 @@ export default async function Home() {
     return c ? (await listProducts({ categoryId: c, limit: n, offset })).products : [];
   };
 
-  const [counts, rails, aquariums, equipment, scape, stock, care, corals, fish] = await Promise.all([
+  const [counts, rails, aquariums, equipment, scape, stock, care, corals, fish, merch] = await Promise.all([
     Promise.all(big.map((b) => countProducts(b.cat!.id))),
     Promise.all(
       RAIL.map(async (h) => {
@@ -46,6 +47,8 @@ export default async function Home() {
     take("food-additives", 4, 6),
     take("corals", 16, 40),
     take("marine-fish", 16, 20),
+    /* the print-on-demand merch shelf; a missing shelf or a failed read just leaves the band out */
+    take("merch", 12).catch(() => []),
   ]);
 
   const items: IndexItem[] = big.map((b, i) => ({ handle: b.handle, name: b.cat!.name, count: counts[i], line: b.line, media: b.media }));
@@ -86,6 +89,8 @@ export default async function Home() {
       <CategoryIndex items={items} />
       <TankJourney steps={steps} />
       <ProductDrift top={drift(corals)} bottom={drift(fish)} count={livestock} />
+      {/* halfway down, as the POD band sits on the other stores */}
+      <MerchBand items={drift(merch)} />
       <ProductRail title="In the tanks now" tabs={rails.filter(Boolean) as RailTab[]} />
       <CareStack faq={picks} />
       <JournalTeaser />

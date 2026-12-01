@@ -3,7 +3,7 @@ import Image from "next/image";
 import { SITE, BIG_CATEGORIES } from "@/lib/site";
 import type { NavCategory } from "./header";
 
-export function Footer({ categories }: { categories: NavCategory[] }) {
+export function Footer({ categories, merch = false }: { categories: NavCategory[]; merch?: boolean }) {
   const ordered = BIG_CATEGORIES.map((b) => categories.find((c) => c.handle === b.handle)).filter(Boolean) as NavCategory[];
   return (
     <footer data-tone="dark" className="relative bg-deep text-foam">
@@ -34,6 +34,7 @@ export function Footer({ categories }: { categories: NavCategory[] }) {
                 {ordered.slice(5).map((c) => (
                   <li key={c.handle}><Link href={`/category/${c.handle}`} className="hover:text-white">{c.name}</Link></li>
                 ))}
+                {merch && <li><Link href="/category/merch" className="hover:text-white">Merch</Link></li>}
               </ul>
             </div>
             <div>
