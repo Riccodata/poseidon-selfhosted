@@ -4,6 +4,7 @@ import "./globals.css";
 import { Header, type NavCategory } from "@/components/header";
 import { Footer } from "@/components/footer";
 import { DepthGauge } from "@/components/depth-gauge";
+import { CartProvider } from "@/components/cart-provider";
 import { getCategoryTree } from "@/lib/medusa";
 import { BIG_CATEGORIES, SITE } from "@/lib/site";
 
@@ -55,8 +56,10 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-full focus:bg-ink focus:px-4 focus:py-2 focus:text-white">
           Skip to content
         </a>
-        <Header categories={categories} merch={merch} />
-        <main id="main">{children}</main>
+        <CartProvider>
+          <Header categories={categories} merch={merch} />
+          <main id="main">{children}</main>
+        </CartProvider>
         <Footer categories={categories} merch={merch} />
         <DepthGauge />
       </body>

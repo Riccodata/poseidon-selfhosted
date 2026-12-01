@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 type Opt = { title: string; values: string[] };
 type Variant = { title: string; options: Record<string, string> };
@@ -9,8 +9,16 @@ type Variant = { title: string; options: Record<string, string> };
  * Size / origin / pack choices. Only combinations that exist are selectable: picking one value greys
  * out the values of the other options that would make a combination this product doesn't come in.
  */
-export function OptionPicker({ options, variants }: { options: Opt[]; variants: Variant[] }) {
+export function OptionPicker({ options, variants, onChange }: {
+  options: Opt[];
+  variants: Variant[];
+  /** told the current choice, so the buy box knows which variant is selected */
+  onChange?: (chosen: Record<string, string>) => void;
+}) {
   const [chosen, setChosen] = useState<Record<string, string>>(() => variants[0]?.options ?? {});
+  useEffect(() => {
+    onChange?.(chosen);
+  }, [chosen, onChange]);
   const available = useMemo(() => {
     const ok: Record<string, Set<string>> = {};
     for (const o of options) {
