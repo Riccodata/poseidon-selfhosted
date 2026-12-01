@@ -223,12 +223,14 @@ async function shopRegion(): Promise<{ id: string; currency_code: string } | nul
     limit: 20,
     fields: "id,currency_code",
   });
-  return data.regions.find((r) => r.currency_code?.toLowerCase() === "aud") ?? data.regions[0] ?? null;
+  /* The shop sells in Australian dollars only. Merch imported from Printify carries a US-dollar
+     price that nobody has approved, so a price in any other currency does not count as priced. */
+  return data.regions.find((r) => r.currency_code?.toLowerCase() === "aud") ?? null;
 }
 
 /**
- * The lowest variant price of a product, or null when it isn't priced yet. A missing price and a
- * price of 0 mean the same thing: not priced. Any failure also answers null, so a pricing hiccup
+ * The lowest Australian-dollar variant price of a product, or null when it isn't priced yet. A missing
+ * price, a price of 0 and a price only in another currency all mean the same thing: not priced. Any failure also answers null, so a pricing hiccup
  * can never take a product page down.
  */
 export async function getLowestPrice(productId: string): Promise<Price | null> {
