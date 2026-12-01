@@ -44,7 +44,6 @@ export const loopSrc = (media: string) => ({
 
 export const askHref = (subject: string) =>
   `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}`;
-
 /** Lower-case a category name for use mid-sentence, keeping acronyms (LPS, SPS, CO2, AIO). */
 export const lowerName = (name: string) =>
   name

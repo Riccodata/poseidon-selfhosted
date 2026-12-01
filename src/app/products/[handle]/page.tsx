@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EnvelopeSimple, Truck, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
+import { EnvelopeSimple, ShoppingBagOpen, Truck, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { ProductGallery } from "@/components/product-gallery";
 import { OptionPicker } from "@/components/option-picker";
 import { ProductCard } from "@/components/product-card";
@@ -46,12 +46,14 @@ export default async function ProductPage({ params }: Props) {
     .sort((a, b) => b.length - a.length)[0];
   const leaf = deepest?.[deepest.length - 1];
 
+  /* Printify merch names its option "Color"; the shop writes Australian English */
+  const label = (t: string) => (t === "Color" ? "Colour" : t);
   const options = p.options
     .filter((o) => !(o.title === "Default" && o.values.length === 1))
-    .map((o) => ({ title: o.title, values: o.values.map((v) => v.value) }));
+    .map((o) => ({ title: label(o.title), values: o.values.map((v) => v.value) }));
   const variants = p.variants.map((v) => ({
     title: v.title,
-    options: Object.fromEntries(v.options.map((o) => [o.option?.title ?? "", o.value])),
+    options: Object.fromEntries(v.options.map((o) => [label(o.option?.title ?? ""), o.value])),
   }));
   const images = [...new Set([p.thumbnail, ...p.images.map((i) => i.url)].filter(Boolean) as string[])];
 
@@ -96,12 +98,28 @@ export default async function ProductPage({ params }: Props) {
             </div>
           )}
 
-          <a
-            href={askHref(`Question about ${p.title}`)}
-            className="mt-8 flex h-13 w-full items-center justify-center gap-2 rounded-full bg-coral px-8 text-[15px] font-semibold text-white transition hover:bg-coral-hover active:scale-[0.98] sm:w-auto sm:min-w-64 sm:inline-flex"
-          >
-            <EnvelopeSimple size={18} /> Ask about this
-          </a>
+          {/*
+            The buy button is in place but switched off until prices are set: nothing can be bought
+            yet, so it says "Buy soon" and cannot be pressed (no fake cart). When pricing and
+            payments are ready, this is the button that becomes "Add to cart".
+          */}
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <button
+              type="button"
+              disabled
+              aria-describedby="buy-soon-note"
+              className="flex h-13 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-coral/60 px-8 text-[15px] font-semibold text-white sm:w-auto sm:min-w-64"
+            >
+              <ShoppingBagOpen size={18} weight="fill" /> Buy soon
+            </button>
+            <a
+              href={askHref(`Question about ${p.title}`)}
+              className="flex h-13 w-full items-center justify-center gap-2 rounded-full border border-ink/25 px-8 text-[15px] font-semibold text-ink transition hover:border-ink active:scale-[0.98] sm:w-auto"
+            >
+              <EnvelopeSimple size={18} /> Ask a question
+            </a>
+          </div>
+          <p id="buy-soon-note" className="mt-3 text-sm text-ink-3">Ordering opens once prices are set.</p>
 
           {/* livestock delivery promises only belong on livestock: a pump is not bagged with oxygen */}
           {livestock && (

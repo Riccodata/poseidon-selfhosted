@@ -142,12 +142,17 @@ type RawProduct = {
 
 function summarise(p: RawProduct): ProductSummary {
   const real = (p.options ?? []).filter((o) => !(o.title === "Default" && o.values?.length === 1));
-  let optionSummary: string | null = null;
-  if (real.length) {
-    const first = real[0];
-    const n = first.values?.length ?? 0;
-    optionSummary = n > 1 ? `${n} ${first.title.toLowerCase()}${first.title.toLowerCase().endsWith("s") ? "" : "s"}` : null;
-  }
+  /* "4 colours · 7 sizes": what a shopper can choose, colours first, up to two options */
+  const isColour = (t: string) => /^colou?r/i.test(t);
+  const parts = [...real]
+    .sort((a, b) => Number(isColour(b.title)) - Number(isColour(a.title)))
+    .filter((o) => (o.values?.length ?? 0) > 1)
+    .slice(0, 2)
+    .map((o) => {
+      const word = o.title.toLowerCase().replace(/^color/, "colour"); // Printify options say "Color"
+      return `${o.values.length} ${word}${word.endsWith("s") ? "" : "s"}`;
+    });
+  const optionSummary = parts.length ? parts.join(" · ") : null;
   return {
     id: p.id,
     title: p.title,
