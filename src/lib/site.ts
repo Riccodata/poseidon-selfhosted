@@ -42,8 +42,8 @@ export const loopSrc = (media: string) => ({
   poster: `/media/loops/${media}.jpg`,
 });
 
-export const askHref = (subject: string) =>
-  `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}`;
+export const askHref = (subject: string, body?: string) =>
+  `mailto:${SITE.email}?subject=${encodeURIComponent(subject)}${body ? `&body=${encodeURIComponent(body)}` : ""}`;
 /** Lower-case a category name for use mid-sentence, keeping acronyms (LPS, SPS, CO2, AIO). */
 export const lowerName = (name: string) =>
   name

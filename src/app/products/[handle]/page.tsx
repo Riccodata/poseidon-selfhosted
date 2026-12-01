@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { EnvelopeSimple, ShoppingBagOpen, Truck, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
+import { BellSimple, EnvelopeSimple, ShoppingBagOpen, Truck, ShieldCheck } from "@phosphor-icons/react/dist/ssr";
 import { ProductGallery } from "@/components/product-gallery";
 import { OptionPicker } from "@/components/option-picker";
 import { ProductCard } from "@/components/product-card";
@@ -10,7 +10,7 @@ import { HowItGetsToYou } from "@/components/how-it-gets-to-you";
 import { KeepBuilding } from "@/components/keep-building";
 import { Reveal } from "@/components/reveal";
 import { splitFacts } from "@/lib/facts";
-import { ancestry, getCategoryTree, getProduct, listProducts } from "@/lib/medusa";
+import { ancestry, getCategoryTree, getLowestPrice, getProduct, listProducts } from "@/lib/medusa";
 import { BIG_CATEGORIES, askHref, lowerName, shownBrand } from "@/lib/site";
 import { SlideIn, SplitHeading } from "@/components/text-reveal";
 
@@ -62,6 +62,12 @@ export default async function ProductPage({ params }: Props) {
   const { title: factsTitle, facts, html: prose } = splitFacts(p.description);
   const names = Object.fromEntries(BIG_CATEGORIES.map((b) => [b.handle, tree.byHandle.get(b.handle)?.name ?? b.handle]));
 
+  /* no price, or a price of 0, means "not priced yet": offer Notify me instead of buying */
+  const price = await getLowestPrice(p.id);
+  const money = price
+    ? new Intl.NumberFormat("en-AU", { style: "currency", currency: price.currency }).format(price.amount)
+    : null;
+
   const related = leaf
     ? (await listProducts({ categoryId: leaf.id, limit: 9 })).products.filter((x) => x.id !== p.id).slice(0, 8)
     : [];
@@ -88,8 +94,22 @@ export default async function ProductPage({ params }: Props) {
           <SplitHeading as="h1" text={p.title} className="mt-1 text-3xl font-semibold leading-tight tracking-tight md:text-4xl" />
 
           <div className="mt-6 rounded-[10px] bg-paper-2 px-5 py-4">
-            <p className="font-medium">Pricing coming soon</p>
-            <p className="mt-1 text-sm text-ink-2">We&rsquo;re finalising prices for our new shop. Ask us about availability in the meantime.</p>
+            {money ? (
+              <>
+                <p className="text-2xl font-semibold tracking-tight">
+                  {price!.from && <span className="mr-1.5 text-sm font-normal text-ink-3">From</span>}
+                  {money}
+                </p>
+                <p className="mt-1 text-sm text-ink-2">Online ordering opens soon. Ask us if you&rsquo;d like it sooner.</p>
+              </>
+            ) : (
+              <>
+                <p className="font-medium">Not priced yet</p>
+                <p className="mt-1 text-sm text-ink-2">
+                  Tap Notify me and we&rsquo;ll email you as soon as the price is set and it can be ordered.
+                </p>
+              </>
+            )}
           </div>
 
           {options.length > 0 && (
@@ -99,19 +119,30 @@ export default async function ProductPage({ params }: Props) {
           )}
 
           {/*
-            The buy button is in place but switched off until prices are set: nothing can be bought
-            yet, so it says "Buy soon" and cannot be pressed (no fake cart). When pricing and
-            payments are ready, this is the button that becomes "Add to cart".
+            Priced, but no checkout yet: the buy button is in place and switched off (no fake cart);
+            when payments are ready it becomes "Add to cart".
+            Not priced (no price, or 0): "Notify me" opens an email to the shop, so nothing is
+            promised that the site can't do.
           */}
           <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-            <button
-              type="button"
-              disabled
-              aria-describedby="buy-soon-note"
-              className="flex h-13 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-coral/60 px-8 text-[15px] font-semibold text-white sm:w-auto sm:min-w-64"
-            >
-              <ShoppingBagOpen size={18} weight="fill" /> Buy soon
-            </button>
+            {money ? (
+              <button
+                type="button"
+                disabled
+                aria-describedby="buy-note"
+                className="flex h-13 w-full cursor-not-allowed items-center justify-center gap-2 rounded-full bg-coral/60 px-8 text-[15px] font-semibold text-white sm:w-auto sm:min-w-64"
+              >
+                <ShoppingBagOpen size={18} weight="fill" /> Buy soon
+              </button>
+            ) : (
+              <a
+                href={askHref(`Notify me: ${p.title}`, `Hi, please email me when ${p.title} has a price and can be ordered.`)}
+                aria-describedby="buy-note"
+                className="flex h-13 w-full items-center justify-center gap-2 rounded-full bg-coral px-8 text-[15px] font-semibold text-white transition hover:brightness-95 active:scale-[0.98] sm:w-auto sm:min-w-64"
+              >
+                <BellSimple size={18} weight="fill" /> Notify me
+              </a>
+            )}
             <a
               href={askHref(`Question about ${p.title}`)}
               className="flex h-13 w-full items-center justify-center gap-2 rounded-full border border-ink/25 px-8 text-[15px] font-semibold text-ink transition hover:border-ink active:scale-[0.98] sm:w-auto"
@@ -119,7 +150,9 @@ export default async function ProductPage({ params }: Props) {
               <EnvelopeSimple size={18} /> Ask a question
             </a>
           </div>
-          <p id="buy-soon-note" className="mt-3 text-sm text-ink-3">Ordering opens once prices are set.</p>
+          <p id="buy-note" className="mt-3 text-sm text-ink-3">
+            {money ? "Online ordering opens soon." : "Notify me opens an email to us. No payment needed."}
+          </p>
 
           {/* livestock delivery promises only belong on livestock: a pump is not bagged with oxygen */}
           {livestock && (

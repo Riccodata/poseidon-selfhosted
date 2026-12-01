@@ -12,7 +12,7 @@ bucket under `photos.hello-shop.app/poseidon/`.
 - Journal, FAQ, Terms and Privacy content is built from the archived Wix site by
   `scripts/build-content.py` into `src/content/*.json`. FAQ answers that still contain template
   placeholders are held back in `src/content/faq-pending.json`.
-- No prices and no checkout yet: products show "Pricing coming soon" and an "Ask about this" email link.
+- No checkout yet. A product with no price (or a price of 0) shows "Not priced yet" and a "Notify me" email button; a priced product shows its price and a switched-off "Buy soon" button.
 - The site is set to `noindex` (layout metadata and `robots.ts`) until launch.
 
 ## Environment

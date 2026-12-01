@@ -2,8 +2,9 @@
  * Read-only Medusa Store API access for the storefront.
  *
  * Everything here runs on the server and is cached by Next for an hour (catalogue changes are rare and
- * a stale category count for an hour is harmless). Prices are deliberately not requested: the shop
- * shows its range without prices until the pricing session.
+ * a stale category count for an hour is harmless). Prices are read separately and defensively
+ * (getLowestPrice): a product with no price, or a price of 0, is "not priced yet" and the product page
+ * offers Notify me instead of a buy button.
  */
 
 const BACKEND = (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL ?? "").replace(/\/+$/, "");
@@ -211,4 +212,46 @@ export async function getProduct(handle: string): Promise<Product | null> {
     categories: p.categories ?? [],
     infoSections: info,
   };
+}
+
+/* ---- prices ----------------------------------------------------------------------------------- */
+
+export type Price = { amount: number; currency: string; from: boolean };
+
+async function shopRegion(): Promise<{ id: string; currency_code: string } | null> {
+  const data = await store<{ regions: { id: string; currency_code: string }[] }>("/store/regions", {
+    limit: 20,
+    fields: "id,currency_code",
+  });
+  /* The shop sells in Australian dollars only. Merch imported from Printify carries a US-dollar
+     price that nobody has approved, so a price in any other currency does not count as priced. */
+  return data.regions.find((r) => r.currency_code?.toLowerCase() === "aud") ?? null;
+}
+
+/**
+ * The lowest Australian-dollar variant price of a product, or null when it isn't priced yet. A missing
+ * price, a price of 0 and a price only in another currency all mean the same thing: not priced. Any failure also answers null, so a pricing hiccup
+ * can never take a product page down.
+ */
+export async function getLowestPrice(productId: string): Promise<Price | null> {
+  try {
+    const region = await shopRegion();
+    if (!region) return null;
+    const data = await store<{
+      products: { variants?: { calculated_price?: { calculated_amount?: number | null } | null }[] }[];
+    }>("/store/products", {
+      id: productId,
+      limit: 1,
+      region_id: region.id,
+      fields: "id,*variants.calculated_price",
+    });
+    const amounts = (data.products[0]?.variants ?? [])
+      .map((v) => v.calculated_price?.calculated_amount)
+      .filter((n): n is number => typeof n === "number" && n > 0);
+    if (!amounts.length) return null;
+    const amount = Math.min(...amounts);
+    return { amount, currency: region.currency_code.toUpperCase(), from: amounts.some((n) => n !== amount) };
+  } catch {
+    return null;
+  }
 }
