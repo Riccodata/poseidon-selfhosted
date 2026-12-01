@@ -12,7 +12,11 @@ bucket under `photos.hello-shop.app/poseidon/`.
 - Journal, FAQ, Terms and Privacy content is built from the archived Wix site by
   `scripts/build-content.py` into `src/content/*.json`. FAQ answers that still contain template
   placeholders are held back in `src/content/faq-pending.json`.
-- No checkout yet. A product with no price (or a price of 0) shows "Not priced yet" and a "Notify me" email button; a priced product shows its price and a switched-off "Buy soon" button.
+- Cart and checkout: `src/lib/store-client.ts` (browser calls to the Store API), `src/components/cart-provider.tsx`
+  (cart id in localStorage, contents from Medusa), `/cart`, `/checkout` (details, delivery, Stripe payment) and
+  `/checkout/confirmation`. Payments go through the backend's Stripe provider (the shared Zingo World account).
+- A variant can be bought only when it has a price in the shop currency (`NEXT_PUBLIC_SHOP_CURRENCY`, default `aud`)
+  in a Medusa region that uses it. Otherwise the product page shows "Not priced yet" and a "Notify me" email button.
 - The site is set to `noindex` (layout metadata and `robots.ts`) until launch.
 
 ## Environment
@@ -20,6 +24,8 @@ bucket under `photos.hello-shop.app/poseidon/`.
 ```
 NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://backend-production-ce81487c.up.railway.app
 NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_...
+NEXT_PUBLIC_STRIPE_KEY=pk_live_...        # Stripe publishable key; without it checkout shows "not switched on"
+NEXT_PUBLIC_SHOP_CURRENCY=aud             # optional, defaults to aud
 ```
 
 ## Develop

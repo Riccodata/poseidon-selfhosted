@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useMotionValueEvent, useReducedMotion, useScroll } from "motion/react";
 import { CaretDown, List, MagnifyingGlass, X, ArrowRight } from "@phosphor-icons/react";
 import { STILL, lowerName } from "@/lib/site";
+import { CartButton } from "@/components/cart-button";
 
 export type NavCategory = { name: string; handle: string; children: { name: string; handle: string }[] };
 
@@ -130,6 +131,7 @@ export function Header({ categories, merch = false }: { categories: NavCategory[
           <Link href="/contact" className="hidden rounded-full px-3 py-2 text-[15px] font-medium md:inline-flex">
             Contact
           </Link>
+          <CartButton />
           <button
             type="button"
             onClick={() => setMobile(true)}
