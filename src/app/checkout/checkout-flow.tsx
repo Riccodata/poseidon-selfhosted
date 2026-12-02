@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { loadStripe, type Stripe } from "@stripe/stripe-js";
-import { Elements, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
+import { Elements, ExpressCheckoutElement, PaymentElement, useElements, useStripe } from "@stripe/react-stripe-js";
 import { useCart } from "@/components/cart-provider";
 import * as api from "@/lib/store-client";
 import type { Cart, ShippingOption } from "@/lib/store-client";
@@ -290,6 +290,24 @@ function PayForm({ cart, onPaid, onError }: { cart: Cart; onPaid: () => Promise<
   const stripeJs = useStripe();
   const elements = useElements();
   const [busy, setBusy] = useState(false);
+  /* whether Stripe found a quick-pay option for this shopper (Link, Apple Pay, Google Pay) */
+  const [quickPay, setQuickPay] = useState(false);
+
+  /* Both the card form and a quick-pay button end here: one confirmation, one way to finish. */
+  const confirm = async (): Promise<string | null> => {
+    if (!stripeJs || !elements) return "Payments are still loading. Please try again.";
+    const { error, paymentIntent } = await stripeJs.confirmPayment({
+      elements,
+      confirmParams: { return_url: `${window.location.origin}/checkout`, receipt_email: cart.email ?? undefined },
+      redirect: "if_required",
+    });
+    if (error) return error.message ?? "The payment didn't go through. You have not been charged.";
+    if (paymentIntent && PAID.has(paymentIntent.status)) {
+      await onPaid();
+      return null;
+    }
+    return "The payment didn't go through. You have not been charged.";
+  };
 
   const pay = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -302,28 +320,45 @@ function PayForm({ cart, onPaid, onError }: { cart: Cart; onPaid: () => Promise<
       setBusy(false);
       return;
     }
-    const { error, paymentIntent } = await stripeJs.confirmPayment({
-      elements,
-      confirmParams: { return_url: `${window.location.origin}/checkout`, receipt_email: cart.email ?? undefined },
-      redirect: "if_required",
-    });
-    if (error) onError(error.message ?? "The payment didn't go through. You have not been charged.");
-    else if (paymentIntent && PAID.has(paymentIntent.status)) await onPaid();
-    else onError("The payment didn't go through. You have not been charged.");
+    const failure = await confirm();
+    if (failure) onError(failure);
     setBusy(false);
   };
 
   return (
     <form onSubmit={pay} className="mt-6">
       {/*
-        Card first. Stripe Link stays, but the shopper's email, phone and name are passed in, so
-        Link's "save my information" offer has nothing left to ask and does not open as a second
-        form. The billing country starts on the delivery country, not the browser's location.
+        Stripe Link (and Apple Pay / Google Pay where the device has them) is a quick-pay button
+        here, not part of the card form: inside the card form, a shopper with a Link account saw
+        Link's saved-card view, and adding a new card opened a Stripe pop-up. Now the card form
+        below is always on the page, and Link opens only when its button is pressed.
       */}
+      <div className={quickPay ? "mb-6" : "hidden"}>
+        <ExpressCheckoutElement
+          options={{
+            buttonHeight: 48,
+            paymentMethods: { link: "auto", applePay: "auto", googlePay: "auto", amazonPay: "never", paypal: "never", klarna: "never" },
+          }}
+          onReady={({ availablePaymentMethods }) => setQuickPay(Boolean(availablePaymentMethods && Object.values(availablePaymentMethods).some(Boolean)))}
+          onConfirm={async (event) => {
+            onError(null);
+            const failure = await confirm();
+            if (failure) {
+              event.paymentFailed({ reason: "fail" });
+              onError(failure);
+            }
+          }}
+        />
+        <p className="mt-6 flex items-center gap-3 text-sm text-ink-3">
+          <span className="h-px flex-1 bg-line" /> or pay by card <span className="h-px flex-1 bg-line" />
+        </p>
+      </div>
+      {/* The card form: always on the page, country and name prefilled from the delivery details. */}
       <PaymentElement
         options={{
           layout: "tabs",
-          paymentMethodOrder: ["card", "apple_pay", "google_pay"],
+          paymentMethodOrder: ["card"],
+          wallets: { link: "never", applePay: "never", googlePay: "never" },
           defaultValues: {
             billingDetails: {
               name: [cart.shipping_address?.first_name, cart.shipping_address?.last_name].filter(Boolean).join(" ") || undefined,
