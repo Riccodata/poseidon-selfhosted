@@ -95,7 +95,8 @@ export default async function ProductPage({ params }: Props) {
             options={options}
             variants={variants}
             currency={currency}
-            notifyHref={askHref(`Notify me: ${p.title}`, `Hi, please email me when ${p.title} has a price and can be ordered.`)}
+            productHandle={p.handle}
+            productTitle={p.title}
             askHref={askHref(`Question about ${p.title}`)}
           />
 
