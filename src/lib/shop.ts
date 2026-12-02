@@ -5,8 +5,10 @@
  */
 export const SHOP_CURRENCY = (process.env.NEXT_PUBLIC_SHOP_CURRENCY ?? "aud").toLowerCase();
 
-/** Stripe's publishable key (safe in the browser). Without it the checkout cannot take cards. */
-export const STRIPE_KEY = process.env.NEXT_PUBLIC_STRIPE_KEY ?? "";
+/** Stripe's PUBLISHABLE key (pk_, safe in the browser). Without it the checkout cannot take cards. */
+const rawStripeKey = (process.env.NEXT_PUBLIC_STRIPE_KEY ?? "").trim();
+/** Only ever a publishable key; next.config.ts refuses to build with anything else. */
+export const STRIPE_KEY = rawStripeKey.startsWith("pk_") ? rawStripeKey : "";
 
 /** Medusa amounts are whole currency units (27.99), never cents. */
 export const money = (amount: number | null | undefined, currency: string = SHOP_CURRENCY) =>
