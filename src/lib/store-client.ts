@@ -56,7 +56,7 @@ export type Cart = {
   region?: { countries?: { iso_2: string; display_name: string }[] };
 };
 
-export type ShippingOption = { id: string; name: string; amount: number; type?: { description?: string } };
+export type ShippingOption = { id: string; name: string; amount: number };
 
 export class StoreError extends Error {}
 

@@ -230,10 +230,8 @@ export function CheckoutFlow() {
               {options.map((o) => (
                 <label key={o.id} className={`flex cursor-pointer items-center gap-4 rounded-[10px] border bg-tile px-5 py-4 ${optionId === o.id ? "border-ink" : "border-line"}`}>
                   <input type="radio" name="delivery" value={o.id} checked={optionId === o.id} onChange={() => setOptionId(o.id)} className="h-4 w-4 accent-[var(--color-coral)]" />
-                  <span className="flex-1">
-                    <span className="block font-medium">{o.name}</span>
-                    {o.type?.description && <span className="block text-sm text-ink-3">{o.type.description}</span>}
-                  </span>
+                  {/* the name only: the backend's option-type blurb ("Ship in 2-3 days") is seed text, not a promise the shop makes */}
+                  <span className="flex-1 font-medium">{o.name}</span>
                   <span className="font-medium">{o.amount ? money(o.amount, cur) : "Free"}</span>
                 </label>
               ))}
