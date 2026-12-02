@@ -316,15 +316,14 @@ function PayForm({ cart, onPaid, onError }: { cart: Cart; onPaid: () => Promise<
   return (
     <form onSubmit={pay} className="mt-6">
       {/*
-        Card first; no Stripe Link sign-up box (it asked again for the email, phone and name the
-        shopper had just typed, and read like a second form). The billing country starts on the
-        delivery country rather than wherever the shopper's browser happens to be.
+        Card first. Stripe Link stays, but the shopper's email, phone and name are passed in, so
+        Link's "save my information" offer has nothing left to ask and does not open as a second
+        form. The billing country starts on the delivery country, not the browser's location.
       */}
       <PaymentElement
         options={{
           layout: "tabs",
           paymentMethodOrder: ["card", "apple_pay", "google_pay"],
-          wallets: { link: "never" },
           defaultValues: {
             billingDetails: {
               name: [cart.shipping_address?.first_name, cart.shipping_address?.last_name].filter(Boolean).join(" ") || undefined,
