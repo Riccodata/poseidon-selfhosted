@@ -1,5 +1,15 @@
 import type { NextConfig } from "next";
 
+/*
+  NEXT_PUBLIC_ values are copied into the code every visitor downloads. Stripe's SECRET key (sk_/rk_)
+  must never be one of them: on 2 Dec 2026 it was, and the live checkout shipped it. Refuse to build
+  with anything but a publishable key (pk_) here.
+*/
+const stripeKey = (process.env.NEXT_PUBLIC_STRIPE_KEY ?? "").trim();
+if (stripeKey && !stripeKey.startsWith("pk_")) {
+  throw new Error("NEXT_PUBLIC_STRIPE_KEY must be a Stripe publishable key (pk_...). A secret key would be published in the browser code.");
+}
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
