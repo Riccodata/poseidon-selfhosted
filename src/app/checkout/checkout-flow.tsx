@@ -315,7 +315,29 @@ function PayForm({ cart, onPaid, onError }: { cart: Cart; onPaid: () => Promise<
 
   return (
     <form onSubmit={pay} className="mt-6">
-      <PaymentElement options={{ layout: "tabs" }} />
+      {/*
+        Card first; no Stripe Link sign-up box (it asked again for the email, phone and name the
+        shopper had just typed, and read like a second form). The billing country starts on the
+        delivery country rather than wherever the shopper's browser happens to be.
+      */}
+      <PaymentElement
+        options={{
+          layout: "tabs",
+          paymentMethodOrder: ["card", "apple_pay", "google_pay"],
+          wallets: { link: "never" },
+          defaultValues: {
+            billingDetails: {
+              name: [cart.shipping_address?.first_name, cart.shipping_address?.last_name].filter(Boolean).join(" ") || undefined,
+              email: cart.email ?? undefined,
+              phone: cart.shipping_address?.phone || undefined,
+              address: {
+                country: cart.shipping_address?.country_code?.toUpperCase() || undefined,
+                postal_code: cart.shipping_address?.postal_code || undefined,
+              },
+            },
+          },
+        }}
+      />
       <button type="submit" disabled={!stripeJs || busy} className={`${primary} mt-6`}>
         {busy ? "Paying…" : `Pay ${money(cart.total, cart.currency_code)}`}
       </button>
